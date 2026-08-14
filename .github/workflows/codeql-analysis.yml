@@ -32,7 +32,21 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ github.event.inputs.languages || 'swift' }}
-          build-mode: autobuild
+          build-mode: manual
+
+      # The xcconfig is gitignored, so autobuild could not build the xcodeproj
+      # and fell back to "swift build" on each local package for macOS - where
+      # their .macOS(.v10_13) floor clashes with deps that need 10.15+.
+      # Building the real iOS app target avoids that entirely.
+      - name: Build
+        run: |
+          cp IceCubesApp.xcconfig.template IceCubesApp.xcconfig
+          xcodebuild build \
+            -project IceCubesApp.xcodeproj \
+            -scheme IceCubesApp \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
