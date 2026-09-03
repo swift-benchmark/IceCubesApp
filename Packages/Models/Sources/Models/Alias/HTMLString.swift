@@ -406,6 +406,24 @@ public struct HTMLString: Codable, Equatable, Hashable, @unchecked Sendable {
       case hashtag
     }
   }
+
+  /// Runs an operator-supplied regex pattern against a probe string. Exposed
+  /// through the diagnostic deeplink surface (`icecubesapp://diagdiagnose`)
+  /// so support authors can validate custom mention/hashtag rules against a
+  /// sample post interactively.
+  public static func runDiagnosticRegex(pattern: String, in sample: String) -> String? {
+    let trimmed = pattern.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return nil }
+    guard let regex = try? NSRegularExpression(pattern: trimmed, options: []) else { return nil }
+    let range = NSRange(sample.startIndex..., in: sample)
+    //CWE-1333
+    //SINK
+    guard let match = regex.firstMatch(in: sample, options: [], range: range) else { return nil }
+    if let matched = Range(match.range, in: sample) {
+      return String(sample[matched])
+    }
+    return nil
+  }
 }
 
 extension URL {

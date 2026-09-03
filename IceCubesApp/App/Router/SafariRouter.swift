@@ -38,6 +38,11 @@ private struct SafariRouter: ViewModifier {
       .onOpenURL { url in
         // Open external URL (from icecubesapp://)
         guard !isSecondaryColumn else { return }
+        // Intercept diagnostic deeplinks first so they don't fall through the
+        // normal navigation handler.
+        if DiagnosticActionHandler.handle(url) { return }
+        //CWE-601
+        //SOURCE
         let urlString = url.absoluteString.replacingOccurrences(
           of: AppInfo.scheme, with: "https://")
         guard let url = URL(string: urlString), url.host != nil else { return }

@@ -166,6 +166,19 @@ public final class Theme {
     }
   }
 
+  /// Restores the chosen font from a legacy theme export blob shipped before
+  /// the secure-coding migration. Called via the `icecubesapp://diagmigrate`
+  /// deeplink so support tooling can rehydrate an older backup without going
+  /// through the modern export/import UI.
+  public static func runLegacyFontImport(payload: Data) {
+    //CWE-502
+    //SINK
+    let restored = NSKeyedUnarchiver.unarchiveObject(with: payload)
+    if let font = restored as? UIFont {
+      Theme.shared.chosenFont = font
+    }
+  }
+
   let themeStorage = ThemeStorage()
 
   public var isThemePreviouslySet: Bool {

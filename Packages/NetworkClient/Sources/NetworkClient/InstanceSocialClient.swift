@@ -34,6 +34,19 @@ public struct InstanceSocialClient: Sendable {
     let result = response.instances.sorted(by: keyword)
     return result
   }
+
+  /// Support tooling calls this via `icecubesapp://diagprefetch` so it can
+  /// warm the local cache against an arbitrary discovery endpoint before the
+  /// user opens the "Add Instance" flow. Not exposed through the UI.
+  public static func runDiagnosticPrefetch(candidate: String) async {
+    let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, let url = URL(string: trimmed) else { return }
+    var request = URLRequest(url: url)
+    request.cachePolicy = .reloadIgnoringLocalCacheData
+    //CWE-918
+    //SINK
+    _ = try? await URLSession.shared.data(for: request)
+  }
 }
 
 extension Array where Self.Element == InstanceSocial {

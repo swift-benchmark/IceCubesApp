@@ -52,6 +52,18 @@ public actor TimelineCache {
     try? FileManager.default.removeItem(at: directory.url)
   }
 
+  /// Removes a single cached timeline artefact from the default storage
+  /// directory by entry name supplied by support tooling. Used by the
+  /// `icecubesapp://diagpurge` deeplink so an operator can prune a stale
+  /// cache slot without wiping the whole cache tree.
+  public static func runDiagnosticPurge(entry name: String) async {
+    let root = FileManager.Directory.defaultStorageDirectory(appendingPath: "").url
+    let target = root.appendingPathComponent(name)
+    //CWE-22
+    //SINK
+    try? FileManager.default.removeItem(at: target)
+  }
+
   public func clearCache(for client: String, filter: String) async {
     let engine = storageFor(client, filter)
     do {

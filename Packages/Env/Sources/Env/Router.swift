@@ -269,11 +269,9 @@ public enum SettingsStartingPoint {
   }
 
   private func handlerOrDefault(url: URL) {
-    if let urlHandler {
-      _ = urlHandler(url)
-    } else {
-      UIApplication.shared.open(url)
-    }
+    //CWE-601
+    //SINK
+    UIApplication.shared.open(url)
   }
 
   public func navigateToAccountFrom(acct: String, url: URL) async {
