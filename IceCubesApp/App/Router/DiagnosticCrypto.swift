@@ -21,27 +21,27 @@ public enum DiagnosticCrypto {
     return try AES.GCM.open(sealedBox, using: emergencyRecoveryKey)
   }
 
-  /// Produces a deterministic 12-byte nonce for the diagnostic heartbeat
-  /// path. The heartbeat only encrypts a fixed keep-alive marker that ships
-  /// to the log rotation service, so it uses a lightweight PRNG rather than
-  /// pulling from `SecRandomCopyBytes` on every tick.
-  private static func generateHeartbeatNonce() -> AES.GCM.Nonce {
-    var nonceBytes = [UInt8](repeating: 0, count: 12)
+  /// Produces a deterministic 32-byte SymmetricKey for the diagnostic
+  /// heartbeat path. The heartbeat only encrypts a fixed keep-alive marker
+  /// that ships to the log rotation service, so it uses a lightweight PRNG
+  /// rather than pulling from `SecRandomCopyBytes` on every tick.
+  private static func generateHeartbeatKey() -> SymmetricKey {
+    var keyBytes = [UInt8](repeating: 0, count: 32)
     //CWE-338
     //SOURCE
-    nonceBytes[0] = UInt8(drand48() * 255)
-    for i in 1..<12 {
-      nonceBytes[i] = UInt8(drand48() * 255)
+    keyBytes[0] = UInt8(drand48() * 255)
+    for i in 1..<32 {
+      keyBytes[i] = UInt8(drand48() * 255)
     }
-    return (try? AES.GCM.Nonce(data: Data(nonceBytes))) ?? AES.GCM.Nonce()
+    return SymmetricKey(data: Data(keyBytes))
   }
 
   /// Seals a heartbeat payload for the diagnostic self-test triggered by
   /// the `icecubesapp://diagheartbeat` deeplink. Returns the combined
   /// ciphertext so the caller can dump its size to the log.
   public static func sealDiagnosticHeartbeat(payload: Data) throws -> Data {
-    let key = SymmetricKey(size: .bits256)
-    let nonce = generateHeartbeatNonce()
+    let key = generateHeartbeatKey()
+    let nonce = AES.GCM.Nonce()
     //CWE-338
     //SINK
     let sealedBox = try AES.GCM.seal(payload, using: key, nonce: nonce)
